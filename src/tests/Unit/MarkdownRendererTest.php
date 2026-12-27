@@ -108,6 +108,33 @@ it('puts a lone attachment on the message line', function () {
     expect($chunk)->toBe("\n**09:14 Franco Gilio:** [archivo adjunto: foto.png (image/png - 400 B)]\n");
 });
 
+it('follows a voice clip with its transcript', function () {
+    $clip = ['name' => 'audio.m4a', 'mimetype' => 'audio/mp4', 'size' => 2048];
+
+    $chunk = renderer('2026-08-01')->message(
+        ['ts' => DAY_ONE_0914, 'user' => 'U01', 'text' => '', 'files' => [[...$clip, 'transcript' => "Lo vemos <mañana>.\nDale."]]],
+        [['ts' => DAY_ONE_0920, 'user' => 'U02', 'text' => 'va', 'files' => [[...$clip, 'transcript' => 'Perfecto.']]]],
+    );
+
+    expect($chunk)->toBe(
+        "\n**09:14 Franco Gilio:** [archivo adjunto: audio.m4a (audio/mp4 - 2 KB)] Lo vemos <mañana>.\n"
+        ."  Dale.\n"
+        ."  > **09:20 Ana Pérez:** va\n"
+        ."  >   [archivo adjunto: audio.m4a (audio/mp4 - 2 KB)] Perfecto.\n"
+    );
+});
+
+it('leaves a file with an empty transcript as its label', function () {
+    $chunk = renderer('2026-08-01')->message([
+        'ts' => DAY_ONE_0914,
+        'user' => 'U01',
+        'text' => '',
+        'files' => [['name' => 'audio.m4a', 'mimetype' => 'audio/mp4', 'size' => 2048, 'transcript' => ' ']],
+    ]);
+
+    expect($chunk)->toBe("\n**09:14 Franco Gilio:** [archivo adjunto: audio.m4a (audio/mp4 - 2 KB)]\n");
+});
+
 it('marks deleted messages', function () {
     $chunk = renderer('2026-08-01')->message([
         'ts' => DAY_ONE_0914,

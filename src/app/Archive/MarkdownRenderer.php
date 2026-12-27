@@ -124,6 +124,10 @@ final class MarkdownRenderer
     }
 
     /**
+     * A file whose `transcript` was filled in after archiving (a voice clip,
+     * for one) reads as its label and then what was said. Slack never sends
+     * that field: its own speech-to-text comes as `transcription`.
+     *
      * @param  array<string, mixed>  $message
      * @return list<string>
      */
@@ -133,15 +137,38 @@ final class MarkdownRenderer
         $files = Arr::get($message, 'files', []);
 
         return collect($files)
-            ->map(function (array $file): string {
+            ->flatMap(function (array $file): array {
                 $name = (string) Arr::get($file, 'name', Arr::get($file, 'title', 'archivo'));
                 $type = (string) Arr::get($file, 'mimetype', Arr::get($file, 'filetype', 'desconocido'));
                 $size = $this->humanSize((int) Arr::get($file, 'size', 0));
 
-                return "[archivo adjunto: {$name} ({$type} - {$size})]";
+                $label = "[archivo adjunto: {$name} ({$type} - {$size})]";
+                $transcript = $this->transcriptLines($file);
+
+                return [
+                    $transcript === [] ? $label : $label.' '.array_shift($transcript),
+                    ...$transcript,
+                ];
             })
             ->values()
             ->all();
+    }
+
+    /**
+     * The transcript is plain text, not Slack markup, so it is not decoded.
+     *
+     * @param  array<string, mixed>  $file
+     * @return list<string>
+     */
+    private function transcriptLines(array $file): array
+    {
+        $transcript = Arr::get($file, 'transcript');
+
+        if (! is_string($transcript) || trim($transcript) === '') {
+            return [];
+        }
+
+        return array_map(rtrim(...), preg_split('/\r\n|\r|\n/', trim($transcript)) ?: []);
     }
 
     /**
