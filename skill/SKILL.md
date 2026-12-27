@@ -127,6 +127,8 @@ Horarios en Europe/London .
 
 A message someone shared or forwarded renders under the message that shared it: a `[mensaje compartido de <autor>, <YYYY-MM-DD HH:MM>]` line, then the shared text, title and files quoted with `> `. Sharing without a comment leaves the message text empty, so the label sits on the message line itself. Previews of ordinary web links are left out. Grep `mensaje compartido` to find every share.
 
+A file object in `messages.jsonl` that carries a `transcript` string renders it right after the attachment label: `[archivo adjunto: audio.m4a (audio/mp4 - 68.7 KB)] Lo vemos mañana.` slack-cli never writes that field. A tool that transcribes voice clips adds it to `files[].transcript` and runs `archive:render`, and later refreshes keep it.
+
 Every month file opens with the same header: the month title, the workspace line and the timezone line. A month's days run from its first `## YYYY-MM-DD` up to the first day of the next month, and every file ends in exactly one newline. Joining the files' days in month order with one newline between months gives back one continuous copy. Past months never change, so tools that index files by their contents (qmd, for one) only see the current month move. The first and last day of the archive live in the run's summary and in `messages.jsonl`, not in a title.
 
 #### Archives written before raw/
